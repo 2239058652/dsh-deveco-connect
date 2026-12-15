@@ -5,34 +5,28 @@ This distribution bundles a copy of the `opencode-deveco` proxy (under `vendor/o
 ## opencode-deveco
 
 - Upstream: https://github.com/wenyinos/opencode-deveco
-- License: MIT
+- Bundled version: 1.5.4 (upstream tag `v1.5.4`; local modifications are listed below)
+- License: Apache-2.0 (upstream changed from MIT to Apache-2.0 between 1.5.0 and 1.5.4)
 - Copyright (c) 2026 Wenyin Root
 
-The full MIT license text is reproduced below.
+The full Apache-2.0 license text is included at `vendor/opencode-deveco/LICENSE`.
 
-```
-MIT License
+Local modifications to the vendored copy (kept across the 1.5.4 sync):
 
-Copyright (c) 2026 Wenyin Root
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
+- On inference requests (`buildDevEcoHeaders` in `dist/proxy.js` and the auth
+  loader in `dist/plugin.js`), the outbound `User-Agent` is a desktop-browser
+  string and `accept-language: zh-CN` is sent, instead of the upstream
+  `deveco/<version>` client id. The queue-release (`exitQueue`) and quota
+  (`fetchQuota`) requests keep the local pre-1.5.4 behaviour and send no
+  explicit `User-Agent`.
+- An extra `GET /v2/usage` route queries Huawei's `queryUsageQuota` endpoint so
+  the DSH settings card can show the account's shared quota pool.
+- `retrySessionLimit`: up to 7 escalating-backoff retries on upstream
+  `403 UserSessionLimitExceeded` (the account-level new-session rate limit).
+- `tryRestoreSession` trusts the refresh response's `isRealName` over the JWT's
+  frozen claim.
+- `scripts/stop-windows.ps1` matches processes by command line (WMI) instead of
+  killing whatever owns the port.
 
 ## undici
 

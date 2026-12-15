@@ -14,7 +14,7 @@
 // opencode versions that DO load external plugin auth, the auth.loader's custom
 // fetch takes over (bypassing the proxy). On versions that don't, the proxy is
 // the live path.
-import { ACCESS_TOKEN_EXPIRES_MS, DEVECO_DEFAULTS, DEVECO_EXIT_QUEUE_URL, OAUTH_DUMMY_KEY, PLUGIN_VERSION, PROVIDER_ID, exposedModelId, normalizeAffinityId, log, upstreamModelId, } from "./config.js";
+import { ACCESS_TOKEN_EXPIRES_MS, DEVECO_DEFAULTS, DEVECO_EXIT_QUEUE_URL, OAUTH_DUMMY_KEY, PLUGIN_VERSION, PROVIDER_ID, defaultProjectId, encodeAgentName, exposedModelId, newUpstreamTaskId, normalizeAffinityId, normalizeClientLanguage, log, upstreamModelId, upstreamSessionId, } from "./config.js";
 import { createLoginService } from "./auth-login.js";
 import { JsonTokenStore } from "./token-store.js";
 import { getDevecoProviderConfig, loadPersistedModels, resetModelCache } from "./models.js";
@@ -239,7 +239,7 @@ function buildAuthedFetch(getAuth, persistAuth) {
         }
         if (current.access)
             headers.set("authorization", `Bearer ${current.access}`);
-        headers.set("lang", "en");
+        headers.set("lang", normalizeClientLanguage(headers.get("x-opencode-language") ?? undefined));
         let finalInput = requestInput;
         let convKey = crypto.randomUUID().replace(/-/g, "");
         let upstreamModel = "";
@@ -301,20 +301,28 @@ function buildAuthedFetch(getAuth, persistAuth) {
             sessionChatIdMap.set(convKey, chatId);
         }
         const incomingTask = headers.get("x-deveco-task");
-        const taskId = (incomingTask && normalizeAffinityId(incomingTask)) ||
-            crypto.randomUUID().replace(/-/g, "");
+        const taskId = (incomingTask && normalizeAffinityId(incomingTask)) || newUpstreamTaskId();
+        const sessionId = upstreamSessionId(convKey);
         headers.set("Chat-Id", chatId);
-        headers.set("Session-Id", convKey);
-        headers.set("x-deveco-session", convKey);
+        headers.set("Session-Id", sessionId);
+        headers.set("x-deveco-session", sessionId);
         headers.set("x-deveco-task", taskId);
         headers.set("x-deveco-client", `deveco-code@${PLUGIN_VERSION}`);
+        const agentName = headers.get("x-deveco-agent");
+        // Custom agent names may be non-ASCII; the gateway expects the same
+        // encodeURIComponent convention as x-deveco-directory.
+        headers.set("x-deveco-agent", agentName ? encodeAgentName(agentName) : "build");
+        if (!headers.has("x-deveco-project"))
+            headers.set("x-deveco-project", defaultProjectId());
+        headers.set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
+        headers.set("accept-language", "zh-CN");
         const initForFetch = { ...init, headers };
         if (bodyForFetch !== undefined)
             initForFetch.body = bodyForFetch;
         void getDevecoProviderConfig(current.access ?? "").catch(() => { });
         const directToUpstream = !isProxyUrl(requestInput);
         const token = current.access ?? "";
-        const release = () => exitQueue(convKey, chatId, upstreamModel, token, taskId);
+        const release = () => exitQueue(sessionId, chatId, upstreamModel, token, taskId);
         let response;
         try {
             response = await envFetch(finalInput, initForFetch);

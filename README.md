@@ -81,7 +81,7 @@ dsh-connect-deveco/
 ├── stop-proxy-wmi.ps1             # 跨权限停止代理的兜底脚本
 ├── locale/{zh,en}.json            # 界面文案
 ├── scripts/setup-windows.ps1      # Windows 一键初始化（幂等）
-├── vendor/opencode-deveco/        # 内置代理（MIT）+ 其 undici 运行时
+├── vendor/opencode-deveco/        # 内置代理 1.5.4（Apache-2.0，含本地改动）+ 其 undici 运行时
 ├── dev/                           # 自检脚本（verify-client / verify-render）
 ├── README.md / README.zh.md       # 本文档（中英双份为同一内容）
 ├── LICENSE                        # MIT
@@ -226,18 +226,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\setup-windows.ps1
 4. 本项目按「现状（AS IS）」提供，不作任何明示或暗示的保证，包括适销性、特定用途适用性与不侵权。
 5. 作者不对因使用本项目产生的任何后果负责，包括但不限于账号被限制/封禁、数据或积分损失、服务变更或中断。
 6. 禁止将本项目用于商业转售、账号共享、绕过计费或任何规避服务对象限制的行为。
-7. 上游 `opencode-deveco` 采用 MIT 许可证，版权归 Wenyin Root 所有；再分发必须保留其许可与版权声明（见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)）。
+7. 上游 `opencode-deveco` 自 1.5.4 起采用 Apache-2.0 许可证（1.5.0 及之前为 MIT），版权归 Wenyin Root 所有；再分发必须保留其许可与版权声明（见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)）。
 8. 非官方客户端接入存在账号风险：相关协议条款涉及账号共享（2.6）、目的限制（2.8）、未经授权访问/冒充官方客户端（3.1 c/e）、可撤销许可（3.3）、知识产权与反向工程（4.3/4.4）。缓解因素：使用本人账号、不转售、不绕过计费；加重因素：本项目用途本身即为非官方客户端接入，可能导致账号受限与声誉风险。以上并非已认定的违约结论，华为官网也未见明确的反自动化条款；具体条款**待用户自行核对官网**（开发者协议：<https://developer.huawei.com/consumer/cn/doc/start/agreement-0000001052728169>）。
 
 ## 致谢
 
-- [opencode-deveco](https://github.com/wenyinos/opencode-deveco)（MIT，Copyright (c) 2026 Wenyin Root）——本地代理核心。
+- [opencode-deveco](https://github.com/wenyinos/opencode-deveco)（Apache-2.0，Copyright (c) 2026 Wenyin Root；内置版本 1.5.4）——本地代理核心。
 - [dsh-connect-workbuddy](https://github.com/dingminhua/dsh-connect-workbuddy)——DSH 插件结构与 UI 组织方式的参考。
 - [DeepSeek Harness](https://github.com/deepseek-ai/DeepSeek-Coder) 的插件与 Cordis 生态。
 
 ## 第三方开源依赖
 
-详见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。随包内置的运行依赖：`opencode-deveco`（MIT）、`undici`（MIT）。华为相关名称与商标归华为所有。
+详见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。随包内置的运行依赖：`opencode-deveco`（Apache-2.0）、`undici`（MIT）。华为相关名称与商标归华为所有。
 
 ## 许可证
 
