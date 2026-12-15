@@ -1,6 +1,6 @@
 // Executes the actual component functions from client.js with a hook shim,
 // across every status state the UI can see. Catches render-time exceptions
-// that registration-only tests miss (blank panel / blank chip).
+// that registration-only tests miss (blank management panel).
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
@@ -12,19 +12,26 @@ let captured = null;
 let outerEl = null;
 let hookIdx = 0;
 let statusValue = null; // useProxy statusState[0]
+// True while rendering a component that owns its own state: every `useState`
+// then returns its declared initial value instead of the status-card values.
+let ownStateRender = false;
+// The active tab of the settings card, so the test can render each panel.
+let tabValue = 'overview';
 const busyValue = null;
 
 function resetHooks() { hookIdx = 0; }
 
 const React = {
   createElement: (type, props, ...children) => ({ type, props: props || {}, children }),
-  // useProxy hook order: status(0), busy(1), note(2); then 3 useRef; then 2 useCallback
-  useState: () => {
+  // Card hook order: tab(0); then useProxy: status(1), busy(2), note(3).
+  useState: (initialValue) => {
     const i = hookIdx++;
-    if (i === 0) return [statusValue, () => {}];
-    if (i === 1) return [busyValue, () => {}];
-    if (i === 2) return ['', () => {}];
-    return [undefined, () => {}];
+    if (ownStateRender) return [initialValue, () => {}];
+    if (i === 0) return [tabValue, () => {}];
+    if (i === 1) return [statusValue, () => {}];
+    if (i === 2) return [busyValue, () => {}];
+    if (i === 3) return ['', () => {}];
+    return [initialValue, () => {}];
   },
   useEffect: () => {},
   useCallback: (fn) => fn,
@@ -49,6 +56,7 @@ const compsByName = {};
 const ctx = {
   get: () => null, // inline fallback dictionary
   effect: (fn) => { effects.push(fn); return fn; },
+  inject: (_dependencies, callback) => callback(ctx),
   slots: {
     inject: (key, factory) => { factory(); return () => {}; },
     register: (meta, comp) => { compsByName[meta.name] = comp; return () => {}; },
@@ -66,6 +74,34 @@ function render(slotName) {
   if (typeof Inner !== 'function') throw new Error(slotName + ': wrapper returned no function type');
   resetHooks();
   const tree = Inner({ close: () => {} });
+  const findComponent = (node, name) => {
+    if (!node || typeof node !== 'object') return null;
+    if (typeof node.type === 'function' && node.type.name === name) return node.type;
+    for (const child of node.children || []) {
+      const found = findComponent(child, name);
+      if (found) return found;
+    }
+    return null;
+  };
+  // Each tab renders its own panels; render them all so a crash in one cannot
+  // be hidden behind the tab that is active by default.
+  const renderPanel = (tabName, componentName) => {
+    tabValue = tabName;
+    resetHooks();
+    const tabTree = Inner({ close: () => {} });
+    const Component = findComponent(tabTree, componentName);
+    if (!Component) throw new Error(`settings.section: ${componentName} was not rendered on the ${tabName} tab`);
+    ownStateRender = true;
+    resetHooks();
+    const panelTree = Component();
+    ownStateRender = false;
+    if (panelTree.type !== 'section') throw new Error(`${componentName} returned an unexpected root`);
+  };
+  renderPanel('models', 'DevEcoModelCatalog');
+  renderPanel('usage', 'DevEcoQuota');
+  renderPanel('usage', 'DevEcoUsage');
+  tabValue = 'overview';
+  resetHooks();
   return tree;
 }
 
@@ -85,7 +121,7 @@ let fails = 0;
 for (const [label, st] of states) {
   statusValue = st;
   const row = [];
-  for (const slot of ['settings.section', 'conversation.composer.dock']) {
+  for (const slot of ['settings.section']) {
     try {
       const tree = render(slot);
       row.push(slot + '=OK(root:' + (tree && tree.type) + ')');

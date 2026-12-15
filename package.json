@@ -2,7 +2,7 @@
   "name": "dsh-connect-deveco",
   "version": "1.1.4",
   "type": "module",
-  "description": "DSH bundle plugin: manage the local opencode-deveco proxy that brings DevEco Code (Huawei GLM) into DeepSeek Harness — status chip, start/stop/restart, Huawei OAuth login/logout, and a watchdog.",
+  "description": "DSH DevEco connector: manually start the local proxy in Hub/Settings, stop it on DSH shutdown, view model and proxy status on demand, and manage Huawei OAuth login/logout.",
   "license": "MIT",
   "keywords": [
     "dsh",
@@ -32,7 +32,6 @@
     "README.md",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
-    "config/**",
     "scripts/**",
     "vendor/opencode-deveco/**",
     "dev/**"
@@ -50,6 +49,7 @@
       "immediately": true,
       "inject": [
         "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-model-selection",
         "@deepseek-ai/dsh-client-locale"
       ]
     }

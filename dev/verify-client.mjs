@@ -66,6 +66,7 @@ const ctx = {
     return null;
   },
   effect: (fn) => { effects.push(fn); return fn; },
+  inject: (_dependencies, callback) => callback(ctx),
   slots: {
     inject: (key, factory) => {
       const reg = factory();
@@ -93,8 +94,8 @@ const names = registered.map((r) => r.join(':')).join(' | ');
 console.log('REGISTRATIONS:', names);
 
 for (const need of [
-  'inject:conversation.composer.dock',
-  'register:conversation.composer.dock:dsh-connect-deveco:10',
+  'inject:conversation.input.right',
+  'register:conversation.input.right:dsh-connect-deveco:model-info:115',
   'inject:settings.section',
   'register:settings.section:dsh-connect-deveco:35',
   'inject:settings.section.icon',
@@ -102,5 +103,7 @@ for (const need of [
 ]) {
   if (!names.includes(need)) throw new Error('FAIL: missing registration -> ' + need);
 }
-console.log('PASS: all 6 expected slot registrations present (composer chip + settings section + icon)');
+if (registered.some((row) => row[1] === 'conversation.composer.dock')) throw new Error('FAIL: obsolete composer capsule is still registered');
+if (typeof mod.DevEcoPluginPage !== 'function') throw new Error('FAIL: Hub page export is missing');
+console.log('PASS: model info, settings, and Hub page are available; no composer capsule');
 console.log('\nALL CLIENT SIMULATION CHECKS PASSED');

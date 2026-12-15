@@ -489,6 +489,13 @@ export class DevEcoProxy {
         const refreshed = await this.loginService.refreshToken(jwtToken);
         if (refreshed) {
             const userInfo = this.loginService.getUserInfo() ?? userInfoFromJwt(jwtToken, refreshed);
+            // The JWT's `isRealName` is frozen at issuance, so an account that
+            // completed verification after signing in still reads as false.
+            // `refreshToken` asks the server for the current status, so its
+            // answer is the one to trust; keep the restored session in step.
+            if (userInfo && refreshed.isRealName === true && userInfo.isRealName !== true) {
+                userInfo.isRealName = true;
+            }
             this.session = {
                 userInfo,
                 accessToken: refreshed.accessToken,
@@ -672,6 +679,16 @@ export class DevEcoProxy {
                 }));
                 return this.json(res, 200, { object: "list", data });
             }
+            if (p === "/usage") {
+                // Quota read: a metadata endpoint like /models — never queued and
+                // never allowed to pop a browser. The account-level pool is shared
+                // across models, so the response is normalised to one record.
+                const token = await this.ensureToken(false);
+                if (!token) return this.json(res, 401, { error: "not signed in" });
+                const quota = await this.fetchQuota(token);
+                if (!quota) return this.json(res, 502, { error: "quota query failed" });
+                return this.json(res, 200, quota);
+            }
             if (p === "/chat/completions" && req.method === "POST") {
                 // Awaited: an upstream failure rejects this promise, and returning it
                 // bare would skip the catch below and kill the process instead.
@@ -725,6 +742,57 @@ export class DevEcoProxy {
             this.json(res, status, { error: { message, type: "invalid_request_error" } });
         }
         return true;
+    }
+    /**
+     * Read the account's usage quota from the DevEco gateway.
+     *
+     * The pool is account-level: every model name in `usage` carries the same
+     * numbers, so one record is extracted rather than presenting a misleading
+     * per-model breakdown. Returns null when the query fails so the caller can
+     * report "unknown" instead of inventing a balance.
+     */
+    async fetchQuota(accessToken) {
+        try {
+            const res = await fetch(`${DEVECO_BASE_URL}/sse/codeGenie/queryUsageQuota`, {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                    "Content-Type": "application/json",
+                    "Chat-Id": crypto.randomUUID().replace(/-/g, ""),
+                    lang: "en",
+                },
+                body: "{}",
+                signal: AbortSignal.timeout(15_000),
+            });
+            if (!res.ok)
+                return null;
+            const body = await res.json();
+            const data = body?.data;
+            if (!data)
+                return null;
+            const window = data.userHourly?.enabled
+                ? data.userHourly
+                : data.userWeekly?.enabled
+                    ? data.userWeekly
+                    : data.userMonthly?.enabled
+                        ? data.userMonthly
+                        : null;
+            if (!window)
+                return { enabled: false };
+            const first = Object.values(window.usage ?? {})[0] ?? {};
+            return {
+                enabled: true,
+                periodHours: window.periodHours ?? null,
+                nextResetTime: window.nextResetTime ?? null,
+                total: first.total ?? null,
+                used: first.used ?? null,
+                remaining: first.remaining ?? null,
+            };
+        }
+        catch (err) {
+            log.warn("quota query failed", { error: String(err) });
+            return null;
+        }
     }
     /**
      * Refuse the turn while the account has not passed HUAWEI real-name
