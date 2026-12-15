@@ -9,6 +9,7 @@ jwt.json
 
 # Node / OS noise
 node_modules/.cache/
+/node_modules/
 .DS_Store
 Thumbs.db
 .deveco-stopped
