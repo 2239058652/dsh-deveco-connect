@@ -14,9 +14,6 @@
  *     POST /login   → open the Huawei OAuth page in the default browser
  *     POST /logout  → clear stored credentials via the proxy's /v2/logout
  *
- *   One agent tool `deveco_proxy`
- *   (action: status|start|stop|restart|login|logout) calling the same services.
- *
  *   The proxy starts only on an explicit start/restart request and stops when
  *   the plugin is unloaded or DSH exits.
  *
@@ -387,18 +384,14 @@ function openDefaultBrowser(url) {
 
 /**
  * Require the proxy to be up, then open the Huawei OAuth page in the user's
- * default browser. When `force` is set (a UI login / re-login click) the
- * browser is opened even if a valid jwt is already present — that is how
- * "switch account / re-authorize" works. Without force, an already-signed-in
- * account short-circuits (used by the agent tool to avoid surprise popups).
+ * default browser. The browser is opened even if a valid jwt is already
+ * present — a login click is an explicit re-authorize intent, and that is how
+ * "switch account / re-authorize" works.
  */
-async function loginFlow(force) {
+async function loginFlow() {
   const status = await fetchStatus();
   if (!status.running) {
     return { ok: false, error: 'proxy is not running; start it first', status };
-  }
-  if (status.logged_in && !force) {
-    return { ok: true, already_logged_in: true, user: status.user };
   }
 
   let loginUrl = null;
@@ -445,73 +438,6 @@ async function logoutFlow() {
   status = await fetchStatus();
   return { ok: status.auth_state === 'logged_out', status };
 }
-
-const ACTIONS = ['status', 'start', 'stop', 'restart', 'login', 'logout'];
-
-async function perform(action) {
-  switch (action) {
-    case 'status':
-      return fetchStatus();
-    case 'start':
-      return startProxySafe();
-    case 'stop':
-      return stopProxySafe();
-    case 'restart':
-      return restartProxy();
-    case 'login':
-      return loginFlow();
-    case 'logout':
-      return logoutFlow();
-    default:
-      throw new Error(`invalid action: ${action}`);
-  }
-}
-
-/**
- * Agent tool — registered as a plain registry-ready definition (the exact
- * object shape @deepseek-ai/dsh-tools' defineTool produces), so the plugin
- * carries zero non-builtin imports on the host side.
- */
-const devecoProxyTool = {
-  name: 'deveco_proxy',
-  description:
-    'Manage the local DevEco Code proxy (opencode-deveco on 127.0.0.1:17128) that backs the deveco GLM provider. ' +
-    'action=status: report whether the proxy is running and logged in. ' +
-    'action=start: launch the proxy. action=stop: stop the proxy (keeps it off until restarted). ' +
-    'action=restart: stop and relaunch — fixes most 503 / connect-refused errors. ' +
-    'action=login: open the Huawei OAuth login page in the browser. ' +
-    'action=logout: sign out, clearing the stored Huawei credentials (proxy stays running). ' +
-    'status also reports auth_state (valid|expired|logged_out|unknown) and auth_expiry_at.',
-  parameters: {
-    type: 'object',
-    properties: {
-      action: {
-        type: 'string',
-        enum: ACTIONS,
-        description: 'Operation to perform on the DevEco proxy.',
-      },
-    },
-    required: ['action'],
-  },
-  output: {
-    schema: { type: 'string' },
-    render: (_args, value) => [{ type: 'text', text: value }],
-  },
-  timeoutMs: 150000,
-  async execute(args) {
-    const action = args && args.action;
-    if (!ACTIONS.includes(action)) {
-      throw new Error(`invalid arguments: action must be one of ${ACTIONS.join('|')}`);
-    }
-    return JSON.stringify(await perform(action), null, 2);
-  },
-  presentCall: (args) => ({
-    card: 'generic',
-    title: `DevEco proxy · ${args.action}`,
-    kind: args.action === 'status' ? 'read' : 'other',
-    rawInput: args,
-  }),
-};
 
 function isLoopbackHost(hostname) {
   return (
@@ -1049,10 +975,10 @@ export function apply(ctx, config) {
   });
 
   // NOTE: cordis `ctx.inject(deps, callback)` exposes the requested services on
-  // the context passed INTO the callback (webCtx / toolsCtx), never on the
-  // outer `ctx`. Registering on the outer ctx leaves `ctx.webServer` /
-  // `ctx.tools` undefined, throws inside the callback, and the error is
-  // swallowed — the fiber still reports "active" but nothing registers.
+  // the context passed INTO the callback (webCtx), never on the outer `ctx`.
+  // Registering on the outer ctx leaves `ctx.webServer` undefined, throws
+  // inside the callback, and the error is swallowed — the fiber still reports
+  // "active" but nothing registers.
   ctx.inject(['webServer'], (webCtx) => {
     webCtx.effect(() => {
       const disposers = [];
@@ -1084,9 +1010,8 @@ export function apply(ctx, config) {
       disposers.push(route('/stop', 'POST', () => stopProxySafe()));
       disposers.push(route('/restart', 'POST', () => restartProxy()));
       // The UI login button is an explicit re-authorize intent — always open
-      // the browser, even when a valid jwt is already present. The agent tool
-      // (perform('login')) intentionally stays non-forcing.
-      disposers.push(route('/login', 'POST', () => loginFlow(true)));
+      // the browser, even when a valid jwt is already present.
+      disposers.push(route('/login', 'POST', () => loginFlow()));
       disposers.push(route('/logout', 'POST', () => logoutFlow()));
 
       return () => {
@@ -1098,13 +1023,6 @@ export function apply(ctx, config) {
           }
         }
       };
-    });
-  });
-
-  ctx.inject(['tools'], (toolsCtx) => {
-    toolsCtx.effect(() => {
-      const registered = toolsCtx.tools.register(devecoProxyTool);
-      return typeof registered === 'function' ? registered : () => {};
     });
   });
 

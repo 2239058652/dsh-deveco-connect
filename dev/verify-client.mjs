@@ -96,14 +96,13 @@ console.log('REGISTRATIONS:', names);
 for (const need of [
   'inject:conversation.input.right',
   'register:conversation.input.right:dsh-connect-deveco:model-info:115',
-  'inject:settings.section',
-  'register:settings.section:dsh-connect-deveco:35',
-  'inject:settings.section.icon',
-  'register:settings.section.icon:dsh-connect-deveco:0',
 ]) {
   if (!names.includes(need)) throw new Error('FAIL: missing registration -> ' + need);
 }
+// The management page is reached through Connect Hub only; a second settings
+// entry would duplicate it in the Settings sidebar.
+if (/settings\.section/.test(names)) throw new Error('FAIL: settings.section must not be registered');
 if (registered.some((row) => row[1] === 'conversation.composer.dock')) throw new Error('FAIL: obsolete composer capsule is still registered');
 if (typeof mod.DevEcoPluginPage !== 'function') throw new Error('FAIL: Hub page export is missing');
-console.log('PASS: model info, settings, and Hub page are available; no composer capsule');
+console.log('PASS: model info and Hub page are available; no settings entry, no composer capsule');
 console.log('\nALL CLIENT SIMULATION CHECKS PASSED');

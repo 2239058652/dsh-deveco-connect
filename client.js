@@ -43,7 +43,6 @@
       stopDone: '代理已停止',
       restartDone: '代理已重启',
       loginOpened: '已打开登录页，完成授权后会自动变为已登录',
-      alreadyLoggedIn: '当前账号已登录',
       logoutDone: '已登出，本地凭据已清除',
       logoutFailed: '登出失败，请重试',
       startFailed: '代理启动失败',
@@ -57,8 +56,6 @@
       tabModels: '模型',
       tabUsage: '用量',
       settingsDesc: '管理支撑 deveco GLM 提供方的本地 opencode-deveco 代理。',
-      openSettingsHint: '点击前往设置页登录',
-      openSettingsTip: '账号未登录或已过期，点击这里前往设置页完成华为账号登录',
       accountTitle: '华为账号',
       accountHint: '使用你自己的华为账号登录；插件不共享凭据、不绕过计费，每次调用都消耗你自己的额度。',
       accountRunning: '已登录',
@@ -75,7 +72,7 @@
         '本项目通过非官方接口访问 DevEco 免费模型，上游一旦收紧限制可能失效。请自行评估账号风险；使用华为官方客户端始终是最安全的选择。',
       modelInfoTitle: '当前模型信息',
       proxyStatus: '代理状态',
-      managementHint: '登录和代理启停请前往 Connect Hub → DevEco，或设置中的 DevEco Code 代理。',
+      managementHint: '登录和代理启停请前往侧边栏 → Connect Hub → DevEco。',
       modelName: '模型',
       modelId: '模型 ID',
       modelProvider: '提供方',
@@ -154,7 +151,6 @@
       stopDone: 'Proxy stopped',
       restartDone: 'Proxy restarted',
       loginOpened: 'Login page opened; account status updates here after authorization',
-      alreadyLoggedIn: 'An account is already signed in',
       logoutDone: 'Signed out; stored credentials cleared',
       logoutFailed: 'Failed to sign out, please retry',
       startFailed: 'Proxy failed to start',
@@ -168,8 +164,6 @@
       tabModels: 'Models',
       tabUsage: 'Usage',
       settingsDesc: 'Manage the local opencode-deveco proxy behind the deveco GLM provider.',
-      openSettingsHint: 'Click to sign in',
-      openSettingsTip: 'The account is logged out or expired — click here to open Settings and sign in with your Huawei account',
       accountTitle: 'Huawei account',
       accountHint:
         'Sign in with your own Huawei account; the plugin shares no credentials and bypasses no billing — every call consumes your own quota.',
@@ -188,7 +182,7 @@
         'This project reaches the DevEco free model through a non-official interface; upstream may tighten limits at any time. Assess your own account risk; the official Huawei client is always the safest choice.',
       modelInfoTitle: 'Current model information',
       proxyStatus: 'Proxy status',
-      managementHint: 'Manage login and proxy controls in Connect Hub → DevEco, or DevEco Code proxy in Settings.',
+      managementHint: 'Manage login and proxy controls in the sidebar → Connect Hub → DevEco.',
       modelName: 'Model',
       modelId: 'Model ID',
       modelProvider: 'Provider',
@@ -437,12 +431,8 @@
                 var ok = !!(data && data.ok);
                 var key = null;
                 if (kind === 'login') {
-                  if (data && data.already_logged_in) {
-                    key = 'alreadyLoggedIn';
-                  } else {
-                    key = ok ? 'loginOpened' : 'loginFailed';
-                    if (ok) noteKindRef.current = 'loginOpened';
-                  }
+                  key = ok ? 'loginOpened' : 'loginFailed';
+                  if (ok) noteKindRef.current = 'loginOpened';
                 } else if (kind === 'start') {
                   key = ok ? 'startDone' : 'startFailed';
                 } else if (kind === 'stop') {
@@ -997,7 +987,11 @@
                 h(
                   'svg',
                   { viewBox: '0 0 16 16', width: 18, height: 18 },
-                  h('path', { d: 'M9 1 3 9h4l-1 6 6-8H8z', fill: 'currentColor' }),
+            h('path', {
+              d: 'M3 2 L7.6 2 C11.4 2 13 4.5 13 8 C13 11.5 11.4 14 7.6 14 L3 14 Z M4.6 3.6 L7.4 3.6 C10.2 3.6 11.4 5.2 11.4 8 C11.4 10.8 10.2 12.4 7.4 12.4 L4.6 12.4 Z',
+              fill: 'currentColor',
+              fillRule: 'evenodd',
+            }),
                 ),
               ),
               h(
@@ -1156,7 +1150,11 @@
           h(
             'svg',
             { viewBox: '0 0 16 16', width: size, height: size, 'aria-hidden': 'true' },
-            h('path', { d: 'M9 1 3 9h4l-1 6 6-8H8z', fill: 'currentColor' }),
+            h('path', {
+              d: 'M3 2 L7.6 2 C11.4 2 13 4.5 13 8 C13 11.5 11.4 14 7.6 14 L3 14 Z M4.6 3.6 L7.4 3.6 C10.2 3.6 11.4 5.2 11.4 8 C11.4 10.8 10.2 12.4 7.4 12.4 L4.6 12.4 Z',
+              fill: 'currentColor',
+              fillRule: 'evenodd',
+            }),
           ),
         );
       }
@@ -1302,7 +1300,7 @@
       return {
         DevEcoPluginPage: DevEcoPluginPage,
         DevEcoIcon: PluginIcon,
-        DEVECO_ICON_DATA_URI: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath fill="%232b6cff" d="M13.5 1 5 13h5l-.8 10L19 10h-5z"/%3E%3C/svg%3E',
+        DEVECO_ICON_DATA_URI: 'data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Crect%20x=%221%22%20y=%221%22%20width=%2222%22%20height=%2222%22%20rx=%226%22%20fill=%22%232b6cff%22/%3E%3Cpath%20fill=%22%23ffffff%22%20fill-rule=%22evenodd%22%20d=%22M5.8%204.56%20L11.504%204.56%20C16.216%204.56%2018.2%207.66%2018.2%2012%20C18.2%2016.34%2016.216%2019.44%2011.504%2019.44%20L5.8%2019.44%20Z%20M7.784%206.544%20L11.256%206.544%20C14.728%206.544%2016.216%208.528%2016.216%2012%20C16.216%2015.472%2014.728%2017.456%2011.256%2017.456%20L7.784%2017.456%20Z%22/%3E%3C/svg%3E',
         inject: ['slots'],
         apply: function (ctx) {
           // Prefer the Client locale service when it is available.
@@ -1341,56 +1339,6 @@
           }
 
           if (typeof ctx.effect !== 'function' || !ctx.slots) return;
-
-          // Settings section (list slot keyed by the same id as its icon).
-          ctx.effect(function () {
-            var disposers = [];
-            disposers.push(
-              ctx.slots.inject('settings.section', function () {
-                var dispose = ctx.slots.register(
-                  {
-                    name: 'settings.section',
-                    id: 'dsh-connect-deveco',
-                    order: 35,
-                    label: function () {
-                      return translate('settingsTitle');
-                    },
-                    locale: NS,
-                  },
-                  function () {
-                    return h(DevEcoSettingsCard);
-                  },
-                );
-                disposers.push(dispose);
-                return dispose;
-              }),
-            );
-            disposers.push(
-              ctx.slots.inject('settings.section.icon', function () {
-                var dispose = ctx.slots.register(
-                  {
-                    name: 'settings.section.icon',
-                    id: 'dsh-connect-deveco',
-                    locale: NS,
-                  },
-                  function (iconProps) {
-                    return h(PluginIcon, { size: iconProps && iconProps.size });
-                  },
-                );
-                disposers.push(dispose);
-                return dispose;
-              }),
-            );
-            return function () {
-              for (var i = 0; i < disposers.length; i += 1) {
-                try {
-                  if (typeof disposers[i] === 'function') disposers[i]();
-                } catch (e) {
-                  /* ignore */
-                }
-              }
-            };
-          });
 
           ctx.inject(['slots', 'modelDirectories'], function (modelCtx) {
             modelCtx.effect(function () {

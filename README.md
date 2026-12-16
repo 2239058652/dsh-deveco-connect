@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  把 DevEco Code 的 GLM 模型接入 DeepSeek Harness（DSH）——在 Hub/设置中管理代理和登录，按需查看模型与代理状态。
+  把 DevEco Code 的 GLM 模型接入 DeepSeek Harness（DSH）——在 Connect Hub 中管理代理和登录，按需查看模型与代理状态。
 </p>
 
 > **风险提示（务必先读）**：本项目通过非官方客户端方式调用 DevEco Code 的模型服务，并非华为官方产品，也未获华为授权或背书。请仅使用**你本人合法注册**的华为账号、仅用于个人学习研究，不要转售、共享账号或绕过计费。使用第三方/非官方接入方式可能违反华为开发者协议并导致账号受限，一切后果由使用者自行承担。若只是想稳定使用模型，请优先选择官方客户端。详见文末[免责声明](#免责声明)。
@@ -24,7 +24,7 @@
 - [前置条件](#前置条件)
 - [完整安装与使用流程](#完整安装与使用流程)
 - [在 DSH 里怎么操作](#在-dsh-里怎么操作)
-- [命令行与 AI 工具](#命令行与-ai-工具)
+- [命令行与 HTTP 接口](#命令行与-http-接口)
 - [配置说明](#配置说明)
 - [常见问题与排障](#常见问题与排障)
 - [稳定性说明](#稳定性说明)
@@ -39,13 +39,12 @@
 
 - **Hub 面板**：在 DSH Connect Hub 中提供 DevEco 管理标签页，并纳入总览状态卡片。
 - **模型信息图标**：仅在选用 `deveco` 提供方模型时显示；点击查看模型 ID、协议、标称规格与代理状态，关闭后停止状态轮询。
-- **集中管理**：代理启动、停止、重启和账号操作统一放在 Hub/设置页。
+- **集中管理**：代理启动、停止、重启和账号操作统一放在 Connect Hub 的 DevEco 标签页。
 - **账号三态**：`有效 / 已过期 / 未登录`，到期时间取自本地 JWT 的 `exp` 声明（只解析时间戳，不读取/回传令牌本身）。
-- **登录与登出**：Hub/设置页一键打开华为 OAuth 授权页，或登出清除本地凭据。
+- **登录与登出**：Hub 面板一键打开华为 OAuth 授权页，或登出清除本地凭据。
 - **手动启动**：DSH 启动时不启动代理，也不定时巡检或自动重启；点击「启动」或「重启」才启动代理，登录前须先启动。
 - **退出清理**：DSH 服务正常退出、插件停用或重载时停止代理；关闭 Web GUI 标签页不会停止后台 DSH 服务。强制结束进程、断电等情况不保证执行清理。
 - **跨权限停止**：代理若以管理员权限运行，普通权限的停止仍可通过 WMI 完成。
-- **AI 工具**：向 DSH 内的智能体暴露 `deveco_proxy` 工具，动作 `status / start / stop / restart / login / logout`。
 - **模型自动出现**：安装 bundle 后 `deveco` provider 自动注册，模型选择器里直接出现 GLM-5.3 / GLM-5.1，无需手动改配置、无需设环境变量（见下方「工作原理」的适用范围）。
 - **开箱即用**：随包内置 `opencode-deveco` 代理与其 `undici` 运行时，提供 Windows 一键初始化脚本。
 
@@ -64,7 +63,7 @@ DeepSeek Harness
 插件**自己**向 DSH 的 `llm` 服务注册 `deveco` provider（见 `provider.js`），模型清单存在插件自己的 `$DSH_HOME/deveco/models.json`。因此：
 
 - **不需要编辑你的 profile 配置**，也不需要设环境变量；你的 `cordis.patch.yml` 里其它 provider 一个都不会被动。
-- 模型清单以代理 `/v2/models` 实际返回为准，在 Hub/设置里点「刷新列表」即可更新；当前实测为 `DeepSeek-V4.1-Flash-1017` 与 `GLM-5.3-DevEco`。
+- 模型清单以代理 `/v2/models` 实际返回为准，在 Hub 里点「刷新列表」即可更新；当前实测为 `DeepSeek-V4.1-Flash-1017` 与 `GLM-5.3-DevEco`。
 - **不要**再往 profile 里手写 `deveco:` 块（旧的 `config/dsh-provider.yml` 已删除）：那会让同一路由被注册两次，DSH 启动时报 `DUPLICATE_ADAPTER`。
 
 规格以渠道标称为准（GLM-5.3 为 17 万上下文 / 3.2 万输出），实际额度与频率限制取决于你的华为账号。所谓「每天 500M 额度」的说法未在华为官方渠道核实到——DevEco Code 的 GLM 通常被描述为免费不限量，「500 万 token」更像是智谱 ZCode 的活动口径，请勿以此为准。
@@ -73,9 +72,9 @@ DeepSeek Harness
 
 ```
 dsh-connect-deveco/
-├── index.js                       # 插件宿主端：状态/手动启停/退出清理/登录/登出/工具
+├── index.js                       # 插件宿主端：状态/手动启停/退出清理/登录/登出
 ├── provider.js                    # 插件自注册的 deveco LLM 路由（模型清单在插件自有文件）
-├── client.js                      # 插件客户端：模型状态弹窗 + Hub/设置页面板
+├── client.js                      # 插件客户端：模型状态弹窗 + Hub 管理页
 ├── cordis.patch.yml               # DSH bundle 装载清单
 ├── icon.svg                       # 插件图标（原创）
 ├── stop-proxy-wmi.ps1             # 跨权限停止代理的兜底脚本
@@ -139,48 +138,36 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\setup-windows.ps1
 
 ### 第 5 步：登录华为账号
 
-在 DSH **Connect Hub → DevEco** 或 **设置 → DevEco Code** 面板先点击「启动」，再点击「登录」或「重新登录」。插件会打开系统默认浏览器（优先 Edge / Chrome）访问华为 OAuth 页；确认是你的账号后点「允许」完成授权。回到 DSH，等待管理面板显示「已登录」（面板打开时每 10 秒刷新一次，此查询不会启动代理）。
+在 DSH **侧边栏 → Connect Hub → DevEco** 面板先点击「启动」，再点击「登录」或「重新登录」。插件会打开系统默认浏览器（优先 Edge / Chrome）访问华为 OAuth 页；确认是你的账号后点「允许」完成授权。回到 DSH，等待管理面板显示「已登录」（面板打开时每 10 秒刷新一次，此查询不会启动代理）。
 
-授权票据到期后，管理面板和模型信息弹窗会显示「授权已过期」，请在 Hub/设置页重新登录；也可以点「登出」清除本地凭据后重新走登录流程。
+授权票据到期后，管理面板和模型信息弹窗会显示「授权已过期」，请在 Hub 面板重新登录；也可以点「登出」清除本地凭据后重新走登录流程。
 
 ### 第 6 步：在 DSH 里选用模型
 
-在会话的模型选择里切换到 **DevEco Code** 下的模型即可对话。若列表为空，先在 Hub/设置里启动代理、登录，再点「刷新列表」。若提示 `503 / connect-refused`，多半是代理没起来——按下方排障处理。
+在会话的模型选择里切换到 **DevEco Code** 下的模型即可对话。若列表为空，先在 Hub 里启动代理、登录，再点「刷新列表」。若提示 `503 / connect-refused`，多半是代理没起来——按下方排障处理。
 
 ## 在 DSH 里怎么操作
 
 - **模型信息图标**：当前会话选择 `deveco` 提供方模型后，图标出现在输入框操作区；点击展开模型与代理状态，规格数值为渠道标称值。其它模型不显示 DevEco 控件，输入框下方不再显示常驻胶囊。
-- **模型管理**：在 Hub → DevEco 或设置 → DevEco Code 代理卡片的「DevEco 模型」区可刷新完整目录并逐项启用/隐藏。表格列出上下文、最大输出，以及「可看图 / 可推理 / 推理档位」能力标签。刷新只在代理已运行且已登录时访问；代理不可用时显示上次缓存目录，缓存损坏可通过成功刷新修复。
+- **模型管理**：在 Hub → DevEco 管理页的「模型」标签页可刷新完整目录并逐项启用/隐藏。表格列出上下文、最大输出，以及「可看图 / 可推理 / 推理档位」能力标签。刷新只在代理已运行且已登录时访问；代理不可用时显示上次缓存目录，缓存损坏可通过成功刷新修复。
 - **用量统计**：卡片下方的「用量统计」显示今天本插件实际发生的调用次数与输入/输出 token（取自模型返回的用量）。**这里不显示「剩余额度」**：本地代理没有额度查询接口，华为也没有公开的额度 API，硬造一个数字会误导你。
-- **DSH Connect Hub**：安装 Hub 与本插件后，可在 DevEco 标签页管理代理，且在总览查看登录状态。
-- **设置 → DevEco Code**：
+- **DSH Connect Hub**：安装 Hub 与本插件后，可在**侧边栏 → Connect Hub → DevEco** 标签页管理代理，且在总览查看登录状态。这是本插件唯一的管理入口——它不向「设置」页额外注册条目。
   - 华为账号区：账号状态、到期时间、「登录 / 重新登录 / 登出」。
   - 代理控制区：手动启动 / 停止 / 重启，以及生命周期说明。
   - 模型区：目录表格与逐项开关、能力标签。
   - 用量区：今日调用与 token 统计。
   - 风险提示区：非官方接入的免责说明。
 
-## 命令行与 AI 工具
+## 命令行与 HTTP 接口
 
-插件向 DSH 智能体注册了 `deveco_proxy` 工具，参数 `action` 取值：
+本插件不向 DSH 的智能体注册工具，避免每个会话的请求都多带一段工具说明。管理动作由 Hub 面板发起；需要在脚本或命令行里操作时，直接用宿主插件的 HTTP 路由（**仅允许 DSH 已认证的请求且必须来自回环地址**；其它网页无法调用；各路由仅接受下表列出的 HTTP 方法）：
 
-| action | 作用 |
-| --- | --- |
-| `status` | 返回运行状态、账号三态、到期时间；不会启动代理 |
-| `start` / `stop` / `restart` | 启停或重启本地代理 |
-| `login` | 代理启动后打开浏览器完成授权（已登录时不会弹窗）；代理停止时提示先启动 |
-| `logout` | 登出并清除本地凭据（代理保持运行） |
-
-也可直接用宿主代理的 HTTP 接口（**仅允许 DSH 已认证的请求且必须来自回环地址**；其它网页无法调用；各路由仅接受表中列出的 HTTP 方法）：
-
-- `GET  /plugins/dsh-connect-deveco/status`
-- `POST /plugins/dsh-connect-deveco/start`
-- `POST /plugins/dsh-connect-deveco/stop`
-- `POST /plugins/dsh-connect-deveco/restart`
-- `POST /plugins/dsh-connect-deveco/login`
-- `POST /plugins/dsh-connect-deveco/logout`
-- `GET  /plugins/dsh-connect-deveco/models`（读已缓存目录；添加 `?refresh=1` 在代理已运行且已登录时刷新）
-- `POST /plugins/dsh-connect-deveco/models`（JSON：`{"enabledModelIds":["model-id"]}`）
+- `GET  /plugins/dsh-connect-deveco/status` → 运行状态、账号三态、到期时间；不会启动代理
+- `POST /plugins/dsh-connect-deveco/start` / `stop` / `restart` → 启停或重启本地代理
+- `POST /plugins/dsh-connect-deveco/login` → 代理启动后打开浏览器完成授权（总是打开授权页，便于切换账号）；代理停止时提示先启动
+- `POST /plugins/dsh-connect-deveco/logout` → 登出并清除本地凭据（代理保持运行）
+- `GET  /plugins/dsh-connect-deveco/models` → 读已缓存目录；添加 `?refresh=1` 在代理已运行且已登录时刷新
+- `POST /plugins/dsh-connect-deveco/models` → JSON：`{"enabledModelIds":["model-id"]}`
 
 ## 配置说明
 
@@ -196,7 +183,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\setup-windows.ps1
 
 | 现象 | 原因 / 处理 |
 | --- | --- |
-| 代理显示「已停止」 | 在 Hub/设置中点「启动」；若启动失败看 `vendor/opencode-deveco/proxy.log.err` |
+| 代理显示「已停止」 | 在 Hub 面板点「启动」；若启动失败看 `vendor/opencode-deveco/proxy.log.err` |
 | 模型报 `503 / connect-refused` | 代理未启动或刚重启，DSH 的 acp-proxy 有约 47 秒熔断冷却，稍候或重启 DSH |
 | 点「停止」后代理仍在 | 代理以管理员权限运行时普通停止会失败，插件已用 WMI 兜底；仍失败请手动结束 `node.exe` |
 | 点「停止」后代理又自动重启 | 当前版本没有自动重启；检查是否还有旧版守护进程、Windows 自启项或其它外部启动脚本 |
@@ -205,8 +192,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\setup-windows.ps1
 | 会话里看不到 DevEco 模型 | 目录为空时该路由没有可用模型；刷新出目录后模型选择器会立即更新，无需重启 |
 | 点登录打开的是 VSCode / 网页 URL 被截断 | 旧版用 `cmd /c start`，URL 中的 `&` 被当成命令分隔符。请升级到本版（直接调用 msedge.exe/chrome.exe） |
 | 登录页点「允许」没反应 | 多半是授权 URL 缺了 `appid`/`code` 参数（同上），确认浏览器地址栏是完整 URL |
-| 设置页右侧空白 | 客户端代码需页面加载时注册，按 F5 刷新；或看浏览器控制台是否有 slot 注册错误 |
-| 授权到期 | 在 Hub/设置页点击「重新登录」；到期时间来自本地 JWT 的 `exp` |
+| Hub 里的 DevEco 标签页空白 | 客户端代码需页面加载时注册，按 F5 刷新；或看浏览器控制台是否有 slot 注册错误 |
+| 授权到期 | 在 Hub 面板点击「重新登录」；到期时间来自本地 JWT 的 `exp` |
 
 ## 稳定性说明
 

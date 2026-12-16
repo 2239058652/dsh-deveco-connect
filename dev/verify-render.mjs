@@ -65,13 +65,15 @@ const ctx = {
 mod.apply(ctx);
 for (const fn of [...effects]) { try { fn(); } catch (e) { throw new Error('effect threw: ' + e.message); } }
 
-function render(slotName) {
-  const outer = compsByName[slotName];
-  if (typeof outer !== 'function') throw new Error('no component for ' + slotName);
+// The management card is exported for Connect Hub rather than registered as a
+// settings section, so the render target is the exported page component.
+function render() {
+  const outer = mod.DevEcoPluginPage;
+  if (typeof outer !== 'function') throw new Error('DevEcoPluginPage export is missing');
   resetHooks();
   const wrapper = outer();
   const Inner = wrapper && wrapper.type;
-  if (typeof Inner !== 'function') throw new Error(slotName + ': wrapper returned no function type');
+  if (typeof Inner !== 'function') throw new Error('DevEcoPluginPage: returned no function type');
   resetHooks();
   const tree = Inner({ close: () => {} });
   const findComponent = (node, name) => {
@@ -90,7 +92,7 @@ function render(slotName) {
     resetHooks();
     const tabTree = Inner({ close: () => {} });
     const Component = findComponent(tabTree, componentName);
-    if (!Component) throw new Error(`settings.section: ${componentName} was not rendered on the ${tabName} tab`);
+    if (!Component) throw new Error(`Hub page: ${componentName} was not rendered on the ${tabName} tab`);
     ownStateRender = true;
     resetHooks();
     const panelTree = Component();
@@ -121,14 +123,12 @@ let fails = 0;
 for (const [label, st] of states) {
   statusValue = st;
   const row = [];
-  for (const slot of ['settings.section']) {
-    try {
-      const tree = render(slot);
-      row.push(slot + '=OK(root:' + (tree && tree.type) + ')');
-    } catch (e) {
-      fails++;
-      row.push(slot + '=FAIL(' + (e && e.message) + ')');
-    }
+  try {
+    const tree = render();
+    row.push('DevEcoPluginPage=OK(root:' + (tree && tree.type) + ')');
+  } catch (e) {
+    fails++;
+    row.push('DevEcoPluginPage=FAIL(' + (e && e.message) + ')');
   }
   console.log(label + ' -> ' + row.join(' | '));
 }

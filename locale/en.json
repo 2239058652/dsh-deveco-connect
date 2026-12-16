@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "DevEco Code proxy",
-    "description": "Manually start the DevEco proxy, manage Huawei login and enable models individually in Hub/Settings. The proxy stops on normal DSH shutdown. A composer icon opens model and proxy status for DevEco models. Includes the deveco_proxy agent tool."
+    "description": "Manually start the DevEco proxy, manage Huawei login and enable models individually in Connect Hub. The proxy stops on normal DSH shutdown. A composer icon opens model and proxy status for DevEco models."
   }
 }

@@ -20,7 +20,9 @@ assert.match(applySetup, /shuttingDown = true;\s*if \(startInFlight \|\| restart
 assert.match(applyBody, /shuttingDown = false;/);
 assert.match(applyBody, /const lifecycleToken = randomUUID\(\);\s*fs\.writeFileSync\(LIFECYCLE_TOKEN_FILE, lifecycleToken, 'utf8'\)/);
 
-const loginBody = host.slice(host.indexOf('async function loginFlow(force) {'), host.indexOf('async function logoutFlow() {'));
+const loginFlowStart = host.indexOf('async function loginFlow() {');
+assert.ok(loginFlowStart > 0, 'loginFlow must be declared without the old force parameter');
+const loginBody = host.slice(loginFlowStart, host.indexOf('async function logoutFlow() {'));
 assert.match(loginBody, /proxy is not running; start it first/);
 assert.doesNotMatch(loginBody, /startProxySafe\(|startProxy\(/);
 assert.match(host, /function restartProxy\(\) \{\s*if \(shuttingDown\)/);
@@ -31,6 +33,10 @@ assert.match(host, /'-WaitForProxySeconds',[\s\S]*?'35'[\s\S]*?'-GenerationFile'
 assert.match(host, /return \{ \.\.\.base, auto_restarts: 0, watchdog_paused: true \}/);
 assert.match(host, /ok: !status\.running && !status\.unreachable/);
 assert.doesNotMatch(host, /WATCHDOG_MS|setInterval\(|\.deveco-stopped/);
+// The agent tool was removed: the same actions stay reachable through the
+// plugin's own HTTP routes, which the Hub panel and Settings card call.
+assert.doesNotMatch(host, /deveco_proxy|ACTIONS|perform\(/, 'host must not register the agent tool');
+assert.doesNotMatch(host, /ctx\.inject\(\['tools'\]/, 'host must not request the tools service');
 
 for (const stopScript of [normalStop, wmiStop]) {
   assert.match(stopScript, /dist\\proxy\.js/);
